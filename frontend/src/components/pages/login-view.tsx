@@ -13,7 +13,6 @@ import {
   EyeIcon,
   EyeOffIcon,
   IdCardIcon,
-  InfoIcon,
   Input,
   LockIcon,
   SchoolIcon,
@@ -28,7 +27,7 @@ function UserIconSlot() {
 
 export function LoginView() {
   const router = useRouter();
-  const { enterStudent, staffLogin, showToast } = useApp();
+  const { enterStudent, staffLogin, demoStaffLogin, showToast } = useApp();
 
   const [role, setRole] = useState<UserRole>("student");
   const [studentCode, setStudentCode] = useState("");
@@ -38,8 +37,26 @@ export function LoginView() {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const [demoBusyRole, setDemoBusyRole] = useState<"admin" | "mentor" | null>(null);
   const [setup, setSetup] = useState<{ timetable: boolean; students: number } | null>(null);
   const [uploadMsg, setUploadMsg] = useState<string | undefined>();
+
+  async function handleDemoLogin(targetRole: "admin" | "mentor") {
+    setErrorMessage(undefined);
+    setDemoBusyRole(targetRole);
+    try {
+      const me = await demoStaffLogin(targetRole);
+      showToast(
+        `Đã đăng nhập nhanh · ${me.display_name} (${me.role === "admin" ? "Admin" : "Mentor"})`,
+        "success",
+      );
+      router.push("/");
+    } catch (err) {
+      setErrorMessage((err as Error).message);
+    } finally {
+      setDemoBusyRole(null);
+    }
+  }
 
   useEffect(() => {
     api<{ timetable: boolean; students: number }>("/api/setup/status").then(setSetup).catch(() => setSetup(null));
@@ -106,7 +123,7 @@ export function LoginView() {
               <CalendarIcon size={18} className="md:w-[22px] md:h-[22px]" />
             </span>
             <span className="text-[18px] leading-[24px] md:text-[20px] md:leading-[28px] font-semibold text-text-primary">
-              Unify
+              ViUnify
             </span>
           </div>
 
@@ -138,7 +155,7 @@ export function LoginView() {
               },
               {
                 value: "mentor",
-                label: "Mentor / Coach",
+                label: "Mentor",
                 icon: <SchoolIcon size={16} />,
               },
               {
@@ -152,16 +169,6 @@ export function LoginView() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
             {role === "student" ? (
               <>
-                <div className="p-3.5 rounded-[16px] bg-surface-subtle border border-border flex items-start gap-2.5">
-                  <InfoIcon
-                    size={18}
-                    className="text-primary shrink-0 mt-0.5"
-                  />
-                  <span className="text-[13px] leading-[19px] text-text-secondary">
-                    Học viên chỉ cần nhập <strong className="font-medium text-text-primary">Mã học viên</strong> để xem lịch học hợp nhất từ Outlook, Phoenix và .ics.
-                  </span>
-                </div>
-
                 <Input
                   label="Mã học viên"
                   name="studentCode"
@@ -191,7 +198,7 @@ export function LoginView() {
                   value={squad}
                   onChange={(e) => setSquad(e.target.value)}
                   placeholder="Ví dụ: T050"
-                  helperText="Dùng để họp team. Nhóm mentor tự lấy từ Phoenix."
+                  helperText="Dùng để họp team."
                 />
 
                 {setup && !setup.timetable ? (
@@ -273,12 +280,50 @@ export function LoginView() {
 
                 <Button type="submit" variant="primary" size="lg" fullWidth disabled={busy}>
                   {role === "mentor"
-                    ? "Đăng nhập Mentor / Lab Coach"
+                    ? "Đăng nhập Mentor"
                     : "Đăng nhập Admin"}
                 </Button>
               </>
             )}
           </form>
+
+          {/* Quick Demo Login for Admin & Mentor */}
+          <div className="pt-4 border-t border-border flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-medium text-text-secondary">
+                Đăng nhập nhanh (Demo)
+              </span>
+              <Badge variant="outline" size="sm">
+                1 chạm
+              </Badge>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                leftIcon={<ShieldIcon size={15} />}
+                loading={demoBusyRole === "admin"}
+                disabled={busy || demoBusyRole !== null}
+                onClick={() => void handleDemoLogin("admin")}
+                className="justify-center"
+              >
+                Demo Admin
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                leftIcon={<SchoolIcon size={15} />}
+                loading={demoBusyRole === "mentor"}
+                disabled={busy || demoBusyRole !== null}
+                onClick={() => void handleDemoLogin("mentor")}
+                className="justify-center"
+              >
+                Demo Mentor
+              </Button>
+            </div>
+          </div>
         </main>
 
         {/* Footer links */}

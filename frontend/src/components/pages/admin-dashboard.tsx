@@ -158,14 +158,18 @@ export function AdminDashboard() {
     fd.append("file", file);
     setUploadingTkb(true);
     try {
-      const res = await api<{ students?: number; sessions?: number }>(
+      const res = await api<{ students?: number; new?: boolean; room_changes?: number }>(
         "/api/admin/ingest",
         { method: "POST", body: fd },
       );
-      showToast(
-        `Đã cập nhật thời khóa biểu${res.students ? ` (${res.students} học viên)` : ""}.`,
-        "success",
-      );
+      if (res.new === false) {
+        showToast("Bản thời khóa biểu này đã được nạp trước đó (không có thay đổi mới).", "info");
+      } else {
+        showToast(
+          `Đã cập nhật thời khóa biểu mới${res.students ? ` (${res.students} học viên)` : ""}.`,
+          "success",
+        );
+      }
       await loadClasses();
       if (selectedClass) await loadSessions(selectedClass);
     } catch (err) {
@@ -319,7 +323,7 @@ export function AdminDashboard() {
             </Badge>
           </div>
           <h1 className="text-[22px] leading-[28px] md:text-[26px] md:leading-[34px] font-semibold tracking-[-0.2px] text-text-primary">
-            Quản trị Unify · {currentUser.name}
+            Quản trị ViUnify · {currentUser.name}
           </h1>
           <p className="text-[12.5px] md:text-[13.5px] text-text-secondary">
             Cập nhật thời khóa biểu, điều chỉnh giờ/phòng học, quản lý tài khoản Mentor và lịch trực toàn khóa.
